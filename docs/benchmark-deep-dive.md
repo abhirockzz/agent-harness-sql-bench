@@ -95,7 +95,23 @@ The model (Claude Haiku 5.5, effort medium), the system prompt, the MCP server a
 
 ### The shared ask tool
 - Every tool an LLM can call has a name, a description (what it's for, when to use it) and inputs. The model reads the description to decide when to call it.
-- TrueForge has `ask_user_question` built in. Deep Agents and Claude Managed Agents don't, so they get one with TrueForge's text copied word for word ([`shared/ask_user_question.json`](../shared/ask_user_question.json)). The agent sees the same tool on every harness.
+- TrueForge has `ask_user_question` built in. Deep Agents and Claude Managed Agents don't ship one, so they get one with TrueForge's text copied word for word ([`shared/ask_user_question.json`](../shared/ask_user_question.json)). The agent sees the same tool on every harness.
+
+### How each harness pauses
+
+| | Ask tool | What pauses the run |
+|---|---|---|
+| TrueForge | Built in, switched on in the agent (`ask_user_questions`) | Built in |
+| Deep Agents | Ours, a stub that never runs | Its human-in-the-loop middleware (`interrupt_on`), with "respond" as the only decision |
+| Claude Managed Agents | Ours, a custom tool | Custom tools wait for the client to answer |
+
+- All three also have approval-style human-in-the-loop (pause before a tool runs), and none of it fires here. TrueForge only gates tools an MCP server labels write or destructive, and these carry no labels. Deep Agents' middleware is set only on the ask tool. Claude Managed Agents' MCP tools are set to `always_allow`. So the ask is the only pause.
+
+![Each harness pauses and resumes its own way; the simulated user is the same](harness-pause.svg)
+
+1. The agent calls `ask_user_question`. The harness pauses and signals the adapter (section 4), each in its own way.
+2. The adapter passes the question to `human.ask()`. It's the same simulated user on all three.
+3. The adapter sends the reply back the harness's way, and the agent resumes.
 
 ### The final reply
 - The answer in plain text, the definitions it used, and the final query in a ```` ```sql ```` block at the end (system prompt, point 3).
@@ -115,25 +131,53 @@ The model (Claude Haiku 5.5, effort medium), the system prompt, the MCP server a
 8. The adapter returns answer, tokens, tool calls and other metrics; the simulated user's question log is added.
 9. `run.py` writes the answer (`.md`) and one row in `matrix.jsonl`. On timeout, crash or empty answer it retries instead.
 
-The harness runs outside the run's process (TrueForge as a local server, Claude Managed Agents in Anthropic's cloud), except Deep Agents: it's a library, so it runs inside it.
+The run's process is the client: it sends the question, answers the asks and collects the result. The agent itself runs in the local TrueForge server or in Anthropic's cloud. Deep Agents is a library, so for it the same process is also where the agent runs. In all three, model calls go to Anthropic's API and the MCP server is a separate process.
 
 ### Orchestrator: [`run.py`](../benchmark/run.py)
 - Loops over tasks × trials per harness. One run = one (agent, trial, task) cell.
 - One trial = the 5 tasks once. Published results: 10 trials → 50 runs per harness, 150 in all.
 - Each run gets its own process, so a hung agent is killed at the timeout (900 s) without stopping the benchmark.
+- Each run is a subprocess (`run.py _one <harness> <task>`) that imports `adapters/<harness>.py` by name and calls its `run(question, human)`. The result comes back as JSON ([`run.py`](../benchmark/run.py), `run_one`).
 - Timeout, crash or empty answer → retry, up to 3 attempts. Otherwise the cell is recorded as failed.
 - Finished cells are skipped, so a stopped benchmark resumes where it left off.
 
 ### Adapters: [`adapters/`](../benchmark/adapters/)
 
-![Each harness pauses and resumes its own way; the simulated user is the same](adapters.svg)
+One file per harness, all with the same contract, so `run.py` treats every harness the same way. Adding a harness means adding one file.
 
-1. The agent calls `ask_user_question`. The harness pauses and signals the adapter, each in its own way.
-2. The adapter passes the question to `human.ask()`. It's the same simulated user on all three.
-3. The adapter sends the reply back the harness's way, and the agent resumes.
+**The contract**
 
-- One contract for all: `run(question, human)` → answer, tokens, tool calls, other metrics.
-- Guards: any other pause (e.g. a tool approval) is an error; at most 30 pauses per run. Only Claude Managed Agents has a cost cap: 10¢ per session, after which it stops with `budget_reached`.
+| Part | What |
+|---|---|
+| In | `run(question, human)`: the text of `prompt.txt`, and the simulated user. The adapter calls `human.ask(question, options)` whenever the agent asks, and gets the reply back as a string. |
+| Out, always | `answer` (the final reply), `tokens` (`input`, `output`, `cache_read`, `cache_write`; `input` is the total, with the cache tokens inside it), `tool_calls` (not counting the ask tool) |
+| Out, if the harness has it | `model`, `max_call_input` (largest single prompt), `session_id`, `harness_version`, `runtime_s` (billed runtime), `features` (e.g. pauses, subagents, compactions), `cost_usd` (the harness's own figure, cross-check only) |
+| On failure | Raise an error. `run.py` retries it like a hang (killed at 900 s) or an empty answer, up to 3 attempts. |
+
+`run.py` adds the rest of the row: latency, the simulated user's log, trial, task and git commit.
+
+**What each adapter does**
+
+1. Starts a fresh session (Deep Agents: a new thread) and sends the question.
+2. Handles each ask (section 3, How each harness pauses).
+3. Reads the final answer. If the run ended badly (a TrueForge turn not `done`, a Claude Managed Agents session not at `end_turn`), it raises an error.
+4. Collects the metrics.
+
+**Collecting the metrics**
+
+Each harness reports usage its own way; the adapter turns it into the same fields.
+
+| Harness | Tokens | Tool calls | Extras |
+|---|---|---|---|
+| TrueForge | The turn's totals | Counted from the stream, subagents included | Its own cost figure |
+| Deep Agents | Summed from LangChain's usage callbacks | Counted by a callback, subagents included | Subagent calls |
+| Claude Managed Agents | The session's totals; it reports uncached input only, so the adapter adds cache reads and writes back | Counted from every thread's events after the session | Billed runtime, compactions, subagent threads, its own cost figure |
+
+- All three also report the largest single prompt, since a call over 100k tokens is billed at a higher rate (`aggregate.py` warns).
+
+**Guards and per harness**
+
+- Any other pause (e.g. a tool approval) is an error; at most 30 pauses per run. Only Claude Managed Agents has a cost cap: 10¢ per session, after which it stops with `budget_reached`.
 - [TrueForge](../benchmark/adapters/trueforge.py): a local server. If the stream closes mid-turn, the turn keeps running on the server, so the adapter subscribes again from the last event it saw.
 - [Deep Agents](../benchmark/adapters/deepagents.py): runs in-process. A loop of `ainvoke` calls, each resuming on the same `thread_id`.
 - [Claude Managed Agents](../benchmark/adapters/claude_managed_agents.py): runs in Anthropic's cloud. One stream covers the whole session, and the reply goes back as soon as the tool-use event arrives.
