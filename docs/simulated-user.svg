@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="430" viewBox="0 0 680 430" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="680" height="430" fill="#FFFFFF"/>
+
+  <!-- 1 question -->
+  <rect x="240" y="30" width="200" height="44" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.75"/>
+  <text x="340" y="57" text-anchor="middle" font-size="14" font-weight="500" fill="#085041">Agent's question</text>
+  <circle cx="224" cy="52" r="9" fill="#534AB7"/><text x="224" y="56" text-anchor="middle" font-size="11" fill="#FFFFFF">1</text>
+  <line x1="340" y1="74" x2="340" y2="108" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- 2 matcher -->
+  <rect x="240" y="110" width="200" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+  <text x="340" y="133" text-anchor="middle" font-size="14" font-weight="500" fill="#3C3489">Matcher LLM</text>
+  <text x="340" y="152" text-anchor="middle" font-size="12" fill="#534AB7">sees gaps, not answers</text>
+  <circle cx="456" cy="138" r="9" fill="#534AB7"/><text x="456" y="142" text-anchor="middle" font-size="11" fill="#FFFFFF">2</text>
+
+  <!-- blockers.json -->
+  <rect x="40" y="110" width="150" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+  <text x="115" y="133" text-anchor="middle" font-size="14" font-weight="500" fill="#444441">blockers.json</text>
+  <text x="115" y="152" text-anchor="middle" font-size="12" fill="#5F5E5A">this task's gaps</text>
+  <line x1="190" y1="138" x2="238" y2="138" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <path d="M115 166 L115 378 L238 378" fill="none" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="123" y="304" font-size="12" fill="#5F5E5A">answers</text>
+
+  <line x1="340" y1="166" x2="340" y2="188" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+  <!-- 3 matches one gap? -->
+  <rect x="240" y="190" width="200" height="44" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+  <text x="340" y="217" text-anchor="middle" font-size="14" font-weight="500" fill="#3C3489">Matches one gap?</text>
+  <circle cx="224" cy="212" r="9" fill="#534AB7"/><text x="224" y="216" text-anchor="middle" font-size="11" fill="#FFFFFF">3</text>
+  <line x1="440" y1="212" x2="498" y2="212" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="469" y="205" text-anchor="middle" font-size="12" fill="#5F5E5A">no</text>
+  <line x1="340" y1="234" x2="340" y2="268" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="350" y="255" font-size="12" fill="#5F5E5A">yes</text>
+
+  <!-- 4 answered twice? -->
+  <rect x="240" y="270" width="200" height="44" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.75"/>
+  <text x="340" y="297" text-anchor="middle" font-size="14" font-weight="500" fill="#3C3489">Answered twice already?</text>
+  <circle cx="224" cy="292" r="9" fill="#534AB7"/><text x="224" y="296" text-anchor="middle" font-size="11" fill="#FFFFFF">4</text>
+  <line x1="440" y1="292" x2="498" y2="292" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="469" y="285" text-anchor="middle" font-size="12" fill="#5F5E5A">yes</text>
+  <line x1="340" y1="314" x2="340" y2="348" stroke="#5F5E5A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="350" y="335" font-size="12" fill="#5F5E5A">no</text>
+
+  <!-- irrelevant -->
+  <rect x="500" y="190" width="140" height="124" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.75"/>
+  <text x="570" y="247" text-anchor="middle" font-size="14" font-weight="500" fill="#444441">"irrelevant</text>
+  <text x="570" y="267" text-anchor="middle" font-size="14" font-weight="500" fill="#444441">question"</text>
+
+  <!-- 5 answer -->
+  <rect x="240" y="350" width="200" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.75"/>
+  <text x="340" y="373" text-anchor="middle" font-size="14" font-weight="500" fill="#085041">That gap's answer</text>
+  <text x="340" y="392" text-anchor="middle" font-size="12" fill="#0F6E56">copied word for word</text>
+  <circle cx="456" cy="378" r="9" fill="#534AB7"/><text x="456" y="382" text-anchor="middle" font-size="11" fill="#FFFFFF">5</text>
+</svg>

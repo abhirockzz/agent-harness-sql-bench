@@ -22,6 +22,8 @@ To grade a run, we run both the agent's query and the task's answer key (the cor
 
 Each harness has its own way of pausing for the user. TrueForge comes with an ask-user tool built in, Deep Agents stops the run when the agent calls a placeholder tool that we give it, and Claude Managed Agents uses a custom tool that our code answers. In all three cases the agent sees the same tool name and description, and a small adapter for each harness in `benchmark/adapters/` passes the question to the simulated user and sends the answer back so that the run can carry on.
 
+For a closer look at each part, see the [benchmark deep dive](docs/benchmark-deep-dive.md).
+
 ## How this differs from HiL-Bench
 
 The tasks, the gaps with their answers, the answer keys and the grading code are HiL-Bench's, unchanged. A few other things were changed to fit this use case, which means the scores here can't be compared with HiL-Bench's published scores:
@@ -321,7 +323,7 @@ If a run stops partway through, start it again: runs that already finished are s
 - `results/`: everything a benchmark run writes (see section 4). Git ignores this folder
 - `published-results/`: the 150-run results described under Results
 - `settings.toml`: the model and effort, the simulated user, the MCP server's port and limits, the number of trials, and the prices used for cost
-- `docs/`: the diagram and screenshots used in this README
+- `docs/`: the diagram and screenshots used in this README, and [`benchmark-deep-dive.md`](docs/benchmark-deep-dive.md), a component-by-component walkthrough of the benchmark
 
 ## Credits and licences
 
